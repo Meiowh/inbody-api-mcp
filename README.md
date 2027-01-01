@@ -147,16 +147,38 @@ uv run --locked python -m unittest discover -v
 ### Docker
 
 Build from the checkout and use the same `.env` settings, without shell `export`
-prefixes. The image wraps the stdio server with supergateway for Streamable HTTP.
+prefixes. The image serves authenticated Streamable HTTP. Set `MCP_AUTH_TOKEN`
+in `.env` before starting the container.
 
 ```bash
 docker build -t inbody-api-mcp .
 docker run --rm --env-file .env -p 127.0.0.1:8080:8080 inbody-api-mcp
 ```
 
-Connect to `http://127.0.0.1:8080/mcp`. The health endpoint is `/healthz`.
-The gateway has no built-in account access control in this configuration. Keep it
-on loopback or put it behind an authenticated proxy.
+Connect to `http://127.0.0.1:8080/mcp` with
+`Authorization: Bearer <MCP_AUTH_TOKEN>`. The health endpoint is `/healthz` and
+does not require the token.
+
+### Deploy on Railway
+
+Create a Railway service from this repository's Dockerfile. Railway sets `PORT`;
+the process listens on `0.0.0.0:$PORT`. HTTP mode refuses to start if
+`MCP_AUTH_TOKEN` is missing.
+
+Set these variables on the service:
+
+| Variable | Purpose |
+|----------|---------|
+| `MCP_AUTH_TOKEN` | Shared secret. Clients must send `Authorization: Bearer <token>`. |
+| `INBODY_BACKEND` | `legacy` or `plus`. |
+| `INBODY_LOGIN_ID` | InBody phone number or InBody+ email. |
+| `INBODY_LOGIN_PW` | Password for the selected InBody service. |
+| `INBODY_COUNTRY_CODE` | ISO country code, for example `US`. |
+| `INBODY_TIME_ZONE` | Optional. InBody+ only; IANA time zone. |
+
+Start command: `inbody-api-mcp --http` (the image default). Point the remote
+agent at `https://<your-service>.up.railway.app/mcp` and configure the same
+bearer token. Use `/healthz` for Railway health checks.
 
 ## Available Tools
 
