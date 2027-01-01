@@ -1,6 +1,7 @@
 """Run inside the network-isolated gateway container with the expected version."""
 
 import json
+import os
 import sys
 import time
 from importlib.metadata import version
@@ -82,7 +83,14 @@ def check_gateway(client: httpx.Client, expected_version: str) -> None:
 
 
 if __name__ == "__main__":
+    headers = {}
+    token = os.environ.get("MCP_AUTH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     with httpx.Client(
-        base_url="http://127.0.0.1:8080", trust_env=False, timeout=10
+        base_url="http://127.0.0.1:8080",
+        headers=headers,
+        trust_env=False,
+        timeout=10,
     ) as client:
         check_gateway(client, sys.argv[1])

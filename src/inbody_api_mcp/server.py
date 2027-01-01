@@ -205,12 +205,22 @@ def get_scan(raw_datetime: str | None = None) -> str:
 
 
 def main() -> None:
-    """Run the MCP server over stdio.
+    """Run the MCP server over stdio, or Streamable HTTP with --http.
 
-    stdio is the only supported transport. The Docker image wraps this stdio
-    process with supergateway to expose streamable-HTTP; local clients spawn it
-    directly via uvx/uv.
+    Local clients spawn the default stdio process via uvx/uv. Hosted
+    deployments pass --http, which requires MCP_AUTH_TOKEN and listens on
+    0.0.0.0:$PORT.
     """
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="inbody-api-mcp")
+    parser.add_argument(
+        "--http",
+        action="store_true",
+        help="Serve authenticated Streamable HTTP instead of stdio",
+    )
+    args = parser.parse_args()
+
     # Load .env for local development. No-op if the file is missing.
     # override=False keeps real environment variables (Docker, systemd, MCP
     # client `env` blocks, etc.) authoritative over .env.
@@ -221,6 +231,11 @@ def main() -> None:
         load_dotenv(dotenv_path, override=False)
 
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    if args.http:
+        from .http import run_http
+
+        run_http()
+        return
     mcp.run(transport="stdio")
 
 
